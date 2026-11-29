@@ -99,13 +99,17 @@
             </view>
             <text class="pkg-rec-deduct">-{{ hours(item.classesDeducted) }}</text>
             <image
-              v-if="photoOf(item)"
+              v-if="photoOf(item) && !failed[photoOf(item)]"
               class="thumb thumb--sm"
               :src="photoOf(item)"
               mode="aspectFill"
               lazy-load
+              @error="failed[photoOf(item)] = true"
               @tap.stop="previewPhoto(item)"
             />
+            <view v-else class="thumb thumb--sm thumb--empty" @tap.stop="noPhoto(item)">
+              <text class="thumb-empty-text">{{ photoOf(item) ? '失败' : '未上传' }}</text>
+            </view>
           </view>
         </view>
       </view>
@@ -127,13 +131,17 @@
               <text v-if="item.notes" class="rec-note">{{ item.notes }}</text>
             </view>
             <image
-              v-if="photoOf(item)"
+              v-if="photoOf(item) && !failed[photoOf(item)]"
               class="thumb"
               :src="photoOf(item)"
               mode="aspectFill"
               lazy-load
+              @error="failed[photoOf(item)] = true"
               @tap="previewPhoto(item)"
             />
+            <view v-else class="thumb thumb--empty" @tap="noPhoto(item)">
+              <text class="thumb-empty-text">{{ photoOf(item) ? '加载失败' : '未上传' }}</text>
+            </view>
           </view>
         </view>
       </view>
@@ -163,6 +171,8 @@ const records = ref([])
 const exportingId = ref(null)
 /** 课包记录 Tab 里展开的课包；再点一次收起 */
 const openedPackageId = ref(null)
+/** 加载失败的图片地址，避免预览进黑屏 */
+const failed = ref({})
 
 const groups = computed(() => {
   const map = new Map()
@@ -259,9 +269,14 @@ function photoOf(item) {
 
 function previewPhoto(item) {
   const current = photoOf(item)
-  if (!current) return
-  const urls = records.value.map(photoOf).filter(Boolean)
+  if (!current || failed.value[current]) return
+  const urls = records.value.map(photoOf).filter((url) => url && !failed.value[url])
   uni.previewImage({ current, urls })
+}
+
+function noPhoto(item) {
+  const title = photoOf(item) ? '这张照片加载失败' : `${item.classDate || '当天'} 未上传照片`
+  uni.showToast({ title, icon: 'none' })
 }
 
 function percent(pkg) {
@@ -780,6 +795,20 @@ $green: #16a34a;
   height: 96rpx;
   border-radius: 14rpx;
   background: #f1ece6;
+}
+
+.thumb--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7efe5;
+  border: 2rpx dashed #e6d3bd;
+  box-sizing: border-box;
+}
+
+.thumb-empty-text {
+  font-size: 20rpx;
+  color: #b8a593;
 }
 
 .empty {

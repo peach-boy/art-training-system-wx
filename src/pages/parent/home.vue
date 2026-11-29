@@ -132,20 +132,30 @@
       </view>
 
       <!-- 课堂作品 -->
-      <view v-if="summary && summary.photos.length" class="section">
+      <view v-if="summary && summary.works.length" class="section">
         <view class="section-head">
           <text class="section-title">课堂作品</text>
-          <text class="section-more" @tap="previewWorks(0)">全部 {{ summary.photos.length }} 张 ›</text>
+          <text v-if="summary.photos.length" class="section-more" @tap="previewWorks(0)">全部 {{ summary.photos.length }} 张 ›</text>
         </view>
         <scroll-view class="works" scroll-x enable-flex>
           <view
-            v-for="(photo, index) in summary.photos.slice(0, 10)"
-            :key="photo.url + index"
+            v-for="work in summary.works"
+            :key="work.key"
             class="work"
-            @tap="previewWorks(index)"
+            @tap="openWork(work)"
           >
-            <image class="work-img" :src="photo.url" mode="aspectFill" lazy-load />
-            <text class="work-cap">{{ shortDate(photo.date) }} · {{ photo.course }}</text>
+            <image
+              v-if="work.url && !failed[work.url]"
+              class="work-img"
+              :src="work.url"
+              mode="aspectFill"
+              lazy-load
+              @error="failed[work.url] = true"
+            />
+            <view v-else class="work-img work-img--empty">
+              <text class="work-empty-text">{{ work.url ? '加载失败' : '未上传' }}</text>
+            </view>
+            <text class="work-cap">{{ shortDate(work.date) }} · {{ work.course }}</text>
           </view>
         </scroll-view>
       </view>
@@ -218,6 +228,8 @@ const statusBarHeight = ref(20)
 const loading = ref(false)
 const children = ref([])
 const activeIndex = ref(0)
+/** 加载失败的图片地址，避免预览进黑屏 */
+const failed = ref({})
 
 const current = computed(() => children.value[activeIndex.value] || null)
 const summary = computed(() => current.value?.summary || null)
@@ -312,17 +324,18 @@ function buildSummary(packages, records) {
   const now = new Date()
   const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   const focus = pickFocus(active, records)
-  const photos = records
-    .map((row) => ({
-      url: imageFullUrl(row.imageUrl),
-      date: row.classDate,
-      course: row.courseTypeName || '课堂'
-    }))
-    .filter((photo) => photo.url)
+  const works = records.map((row, index) => ({
+    key: row.recordId || index,
+    url: imageFullUrl(row.imageUrl),
+    date: row.classDate,
+    course: row.courseTypeName || '课堂'
+  }))
+  const photos = works.filter((work) => work.url)
   return {
     active,
     focus,
     photos,
+    works: works.slice(0, 12),
     remaining: Math.round(remaining * 100) / 100,
     extraActive: focus ? Math.max(0, active.length - 1) : 0,
     monthCount: records.filter((row) => String(row.classDate || '').startsWith(monthPrefix)).length,
@@ -387,12 +400,25 @@ function open(tab) {
 }
 
 function previewWorks(index) {
-  const urls = (summary.value?.photos || []).map((photo) => photo.url)
+  const urls = (summary.value?.photos || []).map((photo) => photo.url).filter((url) => !failed.value[url])
   if (!urls.length) {
     uni.showToast({ title: '暂时还没有课堂照片', icon: 'none' })
     return
   }
   uni.previewImage({ current: urls[index] || urls[0], urls })
+}
+
+function openWork(work) {
+  if (!work.url) {
+    uni.showToast({ title: `${shortDate(work.date)} 未上传照片`, icon: 'none' })
+    return
+  }
+  if (failed.value[work.url]) {
+    uni.showToast({ title: '这张照片加载失败', icon: 'none' })
+    return
+  }
+  const urls = (summary.value?.photos || []).map((photo) => photo.url).filter((url) => !failed.value[url])
+  uni.previewImage({ current: work.url, urls })
 }
 
 function copyAddress() {
@@ -830,6 +856,20 @@ $line: #f0e4d6;
   height: 200rpx;
   border-radius: 18rpx;
   background: #f3e7da;
+}
+
+.work-img--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7efe5;
+  border: 2rpx dashed #e6d3bd;
+  box-sizing: border-box;
+}
+
+.work-empty-text {
+  font-size: 24rpx;
+  color: #b8a593;
 }
 
 .work-cap {
