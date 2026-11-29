@@ -30,7 +30,10 @@
         </view>
         <view class="entry-meta">
           <text v-if="item.category" class="entry-tag">{{ item.category }}</text>
-          <text>{{ item.entryDate || '—' }}</text>
+          <text>记账 {{ item.entryDate || '—' }}</text>
+          <text v-if="formatCreatedAt(item.createdAt)" class="entry-created">
+            录入 {{ formatCreatedAt(item.createdAt) }}
+          </text>
         </view>
         <view v-if="item.notes" class="entry-notes">{{ item.notes }}</view>
       </view>
@@ -54,6 +57,15 @@ import {
   sumCostAmount
 } from '@/utils/finance'
 import { formatMoney } from '@/utils/format'
+
+function formatCreatedAt(value) {
+  if (!value) return ''
+  const s = String(value).replace('T', ' ')
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/)
+  if (m) return `${m[1]} ${m[2]}`
+  const d = s.slice(0, 16)
+  return d.length >= 10 ? d : ''
+}
 
 const userStore = useUserStore()
 

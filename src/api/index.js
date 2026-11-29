@@ -103,6 +103,9 @@ export const attendanceAPI = {
   update(id, data) {
     return request({ url: `/attendance/${id}`, method: 'PUT', data })
   },
+  delete(id) {
+    return request({ url: `/attendance/${id}`, method: 'DELETE' })
+  },
   checkDuplicate(params) {
     return request({ url: '/attendance/check-duplicate', method: 'GET', params })
   },

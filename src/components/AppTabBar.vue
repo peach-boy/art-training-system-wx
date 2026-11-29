@@ -46,7 +46,7 @@ const adminTabs = [
 ]
 
 const parentTabs = [
-  { key: 'home', label: '孩子', icon: 'home', path: '/pages/parent/home' },
+  { key: 'home', label: '首页', icon: 'home', path: '/pages/parent/home' },
   { key: 'profile', label: '我的', icon: 'profile', path: '/pages/profile/index' }
 ]
 

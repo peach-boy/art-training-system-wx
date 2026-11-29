@@ -41,6 +41,18 @@
         </picker>
       </view>
       <view class="field">
+        <text class="label">采购人 *</text>
+        <picker
+          :range="purchaserPickerLabels"
+          :value="purchaserIndex"
+          @change="onPurchaserChange"
+        >
+          <view class="picker-val" :class="{ placeholder: !purchaserTeacherId }">
+            {{ purchaserLabel || '请选择采购老师' }}
+          </view>
+        </picker>
+      </view>
+      <view class="field">
         <text class="label">备注</text>
         <textarea
           class="textarea"
@@ -71,7 +83,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { financialEntryAPI } from '@/api'
+import { financialEntryAPI, teacherAPI } from '@/api'
 import { requireLogin, useUserStore } from '@/stores/user'
 import { inputEventValue } from '@/utils/input'
 import {
@@ -89,6 +101,8 @@ const name = ref('')
 const amount = ref('')
 const entryDate = ref('')
 const notes = ref('')
+const teacherOptions = ref([])
+const purchaserTeacherId = ref(null)
 const submitting = ref(false)
 let listYear = new Date().getFullYear()
 let listMonth = new Date().getMonth() + 1
@@ -100,6 +114,31 @@ const categories = computed(() =>
 const categoryIndex = computed(() => {
   const idx = categories.value.indexOf(category.value)
   return idx >= 0 ? idx : 0
+})
+
+const purchaserPickerOptions = computed(() => [
+  { teacherId: null, name: '请选择采购老师' },
+  ...teacherOptions.value
+])
+
+const purchaserPickerLabels = computed(() =>
+  purchaserPickerOptions.value.map((t) => t.name)
+)
+
+const purchaserIndex = computed(() => {
+  if (!purchaserTeacherId.value) return 0
+  const idx = purchaserPickerOptions.value.findIndex(
+    (t) => t.teacherId != null && Number(t.teacherId) === Number(purchaserTeacherId.value)
+  )
+  return idx >= 0 ? idx : 0
+})
+
+const purchaserLabel = computed(() => {
+  if (!purchaserTeacherId.value) return ''
+  const t = teacherOptions.value.find(
+    (x) => Number(x.teacherId) === Number(purchaserTeacherId.value)
+  )
+  return t?.name || ''
 })
 
 function onNameInput(e) {
@@ -137,6 +176,11 @@ onLoad(async (query) => {
   }
   listYear = Number(query.year) || listYear
   listMonth = Number(query.month) || listMonth
+  try {
+    teacherOptions.value = (await teacherAPI.getList()) || []
+  } catch (_) {
+    teacherOptions.value = []
+  }
   if (query.id) {
     editingId.value = query.id
     uni.setNavigationBarTitle({ title: '编辑成本' })
@@ -167,6 +211,7 @@ async function loadEntry(id) {
     amount.value = item.amount != null ? String(item.amount) : ''
     entryDate.value = item.entryDate || ''
     notes.value = item.notes || ''
+    purchaserTeacherId.value = item.purchaserTeacherId ?? null
   } catch (e) {
     uni.showToast({ title: e.message || '加载失败', icon: 'none' })
   }
@@ -179,6 +224,12 @@ function onCategoryChange(e) {
 
 function onDateChange(e) {
   entryDate.value = e.detail.value
+}
+
+function onPurchaserChange(e) {
+  const idx = Number(e.detail.value)
+  const t = purchaserPickerOptions.value[idx]
+  purchaserTeacherId.value = t?.teacherId ?? null
 }
 
 function validate() {
@@ -206,6 +257,10 @@ function validate() {
     uni.showToast({ title: '请选择记账日期', icon: 'none' })
     return false
   }
+  if (!purchaserTeacherId.value) {
+    uni.showToast({ title: '请选择采购人', icon: 'none' })
+    return false
+  }
   return true
 }
 
@@ -217,7 +272,8 @@ async function handleSave() {
     name: name.value.trim(),
     amount: Number(amount.value),
     entryDate: entryDate.value,
-    notes: notes.value || ''
+    notes: notes.value || '',
+    purchaserTeacherId: purchaserTeacherId.value
   }
   submitting.value = true
   try {

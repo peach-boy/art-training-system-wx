@@ -288,7 +288,10 @@ function deductSession(s) {
           studentId: s.studentId,
           sessionDate: sessionDate.value,
           packageId: s.packageId || undefined,
-          teacherId: teacherIdFromKey(sessionTeacherKey.value)
+          teacherId:
+            s.defaultCareEveningTeacherId
+            ?? teacherIdFromKey(sessionTeacherKey.value)
+            ?? undefined
         })
         uni.showToast({ title: '扣课成功', icon: 'success' })
         await loadSessions()

@@ -82,7 +82,14 @@
             <text v-else class="rec-meta rec-meta--muted">老师：未指定</text>
             <text v-if="item.notes" class="rec-meta">备注：{{ item.notes }}</text>
           </view>
-          <text class="rec-deduct">-{{ formatClassHours(item.classesDeducted) }}</text>
+          <view class="rec-right">
+            <text class="rec-deduct">-{{ formatClassHours(item.classesDeducted) }}</text>
+            <text
+              class="rec-del"
+              hover-class="rec-del--hover"
+              @tap.stop="confirmDelete(item)"
+            >删除</text>
+          </view>
         </view>
       </view>
     </view>
@@ -99,7 +106,7 @@ import KindTabs from '@/components/KindTabs.vue'
 import StoreSwitcher from '@/components/StoreSwitcher.vue'
 import { requireLogin, useUserStore } from '@/stores/user'
 import { useStoreRefresh } from '@/composables/useStoreRefresh'
-import { careAPI, teacherAPI } from '@/api'
+import { careAPI, teacherAPI, attendanceAPI } from '@/api'
 import { formatClassHours } from '@/utils/classHours'
 import { filterCareEveningTeachers } from '@/utils/careEveningTeachers'
 import {
@@ -303,6 +310,28 @@ function backToCurrent() {
 
 function goForm() {
   uni.reLaunch({ url: '/pages/care/form' })
+}
+
+function confirmDelete(item) {
+  if (!item?.recordId) return
+  const name = item.studentName || '该学员'
+  const dt = item.classDate || ''
+  uni.showModal({
+    title: '删除托管课时',
+    content: `确定删除「${name}」${dt ? '在 ' + dt + ' ' : ''}的晚托扣课记录吗？若为正式课将退回课包课时。`,
+    confirmText: '删除',
+    confirmColor: '#ff4d4f',
+    success: async (res) => {
+      if (!res.confirm) return
+      try {
+        await attendanceAPI.delete(item.recordId)
+        uni.showToast({ title: '已删除', icon: 'success' })
+        await reload()
+      } catch (e) {
+        uni.showToast({ title: e.message || '删除失败', icon: 'none' })
+      }
+    }
+  })
 }
 
 onShow(() => {
@@ -545,11 +574,29 @@ $care: #5b3a29;
   white-space: nowrap;
 }
 
+.rec-right {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+}
+
 .rec-deduct {
   flex-shrink: 0;
   font-size: 32rpx;
   font-weight: 800;
   color: $care;
+}
+
+.rec-del {
+  font-size: 22rpx;
+  color: #ff4d4f;
+  padding: 6rpx 12rpx;
+}
+
+.rec-del--hover {
+  opacity: 0.75;
 }
 
 .empty {

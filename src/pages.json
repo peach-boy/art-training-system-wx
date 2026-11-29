@@ -10,7 +10,7 @@
     {
       "path": "pages/parent/home",
       "style": {
-        "navigationBarTitleText": "家长",
+        "navigationBarTitleText": "首页",
         "navigationStyle": "custom",
         "enablePullDownRefresh": true
       }

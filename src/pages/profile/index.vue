@@ -9,7 +9,7 @@
 
     <view class="menu">
       <view class="menu-item" hover-class="menu-item--hover" @tap="goHome">
-        <text class="menu-title">{{ userStore.role === 'parent' ? '我的孩子' : '返回首页' }}</text>
+        <text class="menu-title">返回首页</text>
         <text class="menu-arrow">›</text>
       </view>
       <view class="menu-item" hover-class="menu-item--hover" @tap="onLogout">
